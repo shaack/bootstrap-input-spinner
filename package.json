@@ -31,7 +31,7 @@
   },
   "homepage": "https://shaack.com/en/open-source-components",
   "devDependencies": {
-    "prismjs": "^1.30.0",
+    "syntax-highlight-js": "^1.0.0",
     "teevi": "^2.7.0"
   }
 }
