@@ -5,6 +5,10 @@
  */
 
 // the default editor for parsing and rendering
+// Emulated mouse events follow a touch within a few hundred ms. Long enough to catch
+// them on a slow device, short enough that a real mouse click afterwards still counts.
+const TOUCH_MOUSE_GUARD_MS = 800
+
 const I18nEditor = function (props, element) {
     const locale = props.locale || "en-US"
 
@@ -158,6 +162,8 @@ export class InputSpinner {
         }
 
         let triggerKeyPressed = false
+        // time of the last touchstart on a button, to ignore the emulated mouse events after it
+        let lastTouchTime = 0
 
         this.observer = new MutationObserver(function () {
             updateAttributes()
@@ -425,10 +431,17 @@ export class InputSpinner {
             bind(el, "mousedown", function (e) {
                 if (e.button === 0) {
                     e.preventDefault()
+                    // Emulated mouse event after a touch: mobile browsers send it when the
+                    // touchstart was not cancelable (Chrome and Firefox on Android do this when
+                    // the main thread is busy). The touch already stepped, so skip it.
+                    if (Date.now() - lastTouchTime < TOUCH_MOUSE_GUARD_MS) {
+                        return
+                    }
                     callback(e)
                 }
             })
             bind(el, "touchstart", function (e) {
+                lastTouchTime = Date.now()
                 if (e.cancelable) {
                     e.preventDefault()
                 }

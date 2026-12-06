@@ -161,6 +161,50 @@ describe("InputSpinner setValue", () => {
     })
 })
 
+// A tap as mobile browsers deliver it: touchstart/touchend, and when the touchstart
+// was not cancelable (Chrome/Firefox on Android under main-thread load) also the
+// emulated mousedown/mouseup afterwards.
+function tapButton(btn, {cancelable = true, emulatedMouse = !cancelable} = {}) {
+    btn.dispatchEvent(new Event("touchstart", {cancelable: cancelable, bubbles: true}))
+    document.body.dispatchEvent(new Event("touchend", {bubbles: true}))
+    if (emulatedMouse) {
+        btn.dispatchEvent(new MouseEvent("mousedown", {button: 0, cancelable: true, bubbles: true}))
+        document.body.dispatchEvent(new MouseEvent("mouseup", {button: 0, bubbles: true}))
+    }
+}
+
+describe("InputSpinner touch", () => {
+    it("steps once on a tap", () => {
+        const {el, group} = spin({value: "0", min: "0", max: "5", step: "1"})
+        tapButton(group.querySelector(".btn-increment"))
+        assert.equal(el.value, "1")
+        clear()
+    })
+    it("steps once when a non-cancelable touchstart is followed by emulated mouse events", () => {
+        const {el, group} = spin({value: "0", min: "0", max: "5", step: "1"})
+        tapButton(group.querySelector(".btn-increment"), {cancelable: false})
+        assert.equal(el.value, "1")
+        clear()
+    })
+    it("steps once per tap on repeated non-cancelable taps", () => {
+        const {el, group} = spin({value: "5", min: "0", max: "5", step: "1"})
+        const btn = group.querySelector(".btn-decrement")
+        tapButton(btn, {cancelable: false})
+        tapButton(btn, {cancelable: false})
+        assert.equal(el.value, "3")
+        clear()
+    })
+    it("still reacts to a real mouse press some time after a touch", async () => {
+        const {el, group} = spin({value: "0", min: "0", max: "5", step: "1"})
+        const btn = group.querySelector(".btn-increment")
+        tapButton(btn)
+        await wait(900)
+        pressButton(btn)
+        assert.equal(el.value, "2")
+        clear()
+    })
+})
+
 describe("InputSpinner stepping", () => {
     it("increments on the plus button", () => {
         const {el, group} = spin({value: "5", min: "0", max: "100", step: "1"})
